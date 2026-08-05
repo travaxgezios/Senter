@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Senter</title>
+<style>
+  :root{
+    --bg-0:#07080a;
+    --bg-1:#0e1013;
+    --glass:rgba(255,255,255,0.04);
+    --glass-border:rgba(255,255,255,0.08);
+    --on:#ffd166;
+    --on-glow:rgba(255,209,102,0.55);
+    --off:#5b6470;
+    --danger:#ff6b6b;
+    --text:#e8e9ec;
+    --muted:#8b909a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{
+    height:100%; margin:0;
+    background:
+      radial-gradient(circle at 50% 18%, rgba(255,255,255,0.05), transparent 45%),
+      linear-gradient(180deg, var(--bg-1), var(--bg-0));
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    overflow:hidden;
+    transition:background-color .4s ease;
+  }
+  body.lit{
+    background:
+      radial-gradient(circle at 50% 32%, rgba(255,209,102,0.16), transparent 60%),
+      linear-gradient(180deg, var(--bg-1), var(--bg-0));
+  }
+  .wrap{
+    height:100dvh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:space-between;
+    padding:env(safe-area-inset-top,28px) 24px calc(env(safe-area-inset-bottom,28px) + 20px);
+  }
+  header{
+    text-align:center;
+    padding-top:12px;
+  }
+  header .eyebrow{
+    font-size:11px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+  header h1{
+    font-size:19px;
+    font-weight:600;
+    margin:0;
+    letter-spacing:.01em;
+  }
+
+  .stage{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    width:100%;
+  }
+
+  .ring{
+    position:absolute;
+    width:280px; height:280px;
+    border-radius:50%;
+    border:1px solid var(--glass-border);
+    opacity:0;
+    transform:scale(.8);
+    transition:opacity .5s ease, transform .5s ease;
+  }
+  body.lit .ring{ opacity:1; transform:scale(1); }
+  .ring.r2{ width:340px; height:340px; transition-delay:.05s; }
+  .ring.r3{ width:400px; height:400px; transition-delay:.1s; }
+
+  #torchBtn{
+    position:relative;
+    width:190px; height:190px;
+    border-radius:50%;
+    border:1px solid var(--glass-border);
+    background:var(--glass);
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:box-shadow .4s ease, border-color .4s ease, transform .15s ease, background .4s ease;
+    box-shadow:0 0 0 rgba(0,0,0,0);
+  }
+  #torchBtn:active{ transform:scale(.96); }
+  #torchBtn.lit{
+    border-color:rgba(255,209,102,0.5);
+    background:radial-gradient(circle at 50% 45%, rgba(255,209,102,0.18), rgba(255,255,255,0.03));
+    box-shadow:
+      0 0 40px 4px var(--on-glow),
+      0 0 120px 40px rgba(255,209,102,0.18);
+  }
+
+  .bulb-icon{
+    width:56px; height:56px;
+    color:var(--off);
+    transition:color .4s ease, filter .4s ease;
+  }
+  #torchBtn.lit .bulb-icon{
+    color:var(--on);
+    filter:drop-shadow(0 0 10px var(--on-glow));
+  }
+
+  .status{
+    margin-top:26px;
+    font-size:14px;
+    color:var(--muted);
+    letter-spacing:.03em;
+    height:20px;
+  }
+  .status.lit{ color:var(--on); }
+
+  footer{
+    width:100%;
+    max-width:340px;
+  }
+  .hint{
+    text-align:center;
+    font-size:12.5px;
+    line-height:1.5;
+    color:var(--muted);
+    padding:12px 16px;
+    border-radius:14px;
+    background:var(--glass);
+    border:1px solid var(--glass-border);
+  }
+  .hint b{ color:var(--text); font-weight:600; }
+  .hint.error{
+    color:#ffb4b4;
+    border-color:rgba(255,107,107,0.25);
+    background:rgba(255,107,107,0.06);
+  }
+
+  video{ display:none; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Utilitas Cepat</div>
+    <h1>Senter</h1>
+  </header>
+
+  <div class="stage">
+    <div class="ring r3"></div>
+    <div class="ring r2"></div>
+    <div class="ring r1"></div>
+    <button id="torchBtn" aria-label="Nyalakan atau matikan senter">
+      <svg class="bulb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18h6"/>
+        <path d="M10 22h4"/>
+        <path d="M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.3 1 2.1V17h6v-.2c0-.8.3-1.6 1-2.1A7 7 0 0 0 12 2Z"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="status" id="status">Ketuk untuk menyalakan</div>
+
+  <footer>
+    <div class="hint" id="hint">
+      Hanya berfungsi di <b>Chrome Android</b> dengan kamera belakang. iPhone (Safari) tidak didukung sistem.
+    </div>
+  </footer>
+</div>
+
+<video id="video" playsinline autoplay muted></video>
+
+<script>
+(function(){
+  const btn = document.getElementById('torchBtn');
+  const status = document.getElementById('status');
+  const hint = document.getElementById('hint');
+  const body = document.body;
+  const video = document.getElementById('video');
+
+  let stream = null;
+  let track = null;
+  let isOn = false;
+  let busy = false;
+
+  function setUI(on){
+    isOn = on;
+    body.classList.toggle('lit', on);
+    btn.classList.toggle('lit', on);
+    status.classList.toggle('lit', on);
+    status.textContent = on ? 'Senter menyala' : 'Ketuk untuk menyalakan';
+  }
+
+  function showError(msg){
+    hint.textContent = msg;
+    hint.classList.add('error');
+  }
+
+  async function ensureStream(){
+    if (stream) return stream;
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } }
+    });
+    video.srcObject = stream;
+    track = stream.getVideoTracks()[0];
+    return stream;
+  }
+
+  async function toggleTorch(){
+    if (busy) return;
+    busy = true;
+    try {
+      if (!('mediaDevices' in navigator) || !navigator.mediaDevices.getUserMedia) {
+        showError('Browser ini tidak mendukung akses kamera untuk senter. Coba buka pakai Chrome di Android.');
+        busy = false;
+        return;
+      }
+
+      await ensureStream();
+
+      const capabilities = track.getCapabilities ? track.getCapabilities() : {};
+      if (!capabilities.torch) {
+        showError('Kamera HP ini tidak mendukung kontrol senter lewat browser. Fitur ini bergantung pada dukungan perangkat + Chrome Android.');
+        stopStream();
+        busy = false;
+        return;
+      }
+
+      const next = !isOn;
+      await track.applyConstraints({ advanced: [{ torch: next }] });
+      setUI(next);
+    } catch (err) {
+      console.error(err);
+      if (err.name === 'NotAllowedError') {
+        showError('Izin kamera ditolak. Aktifkan izin kamera untuk situs ini di pengaturan browser, lalu coba lagi.');
+      } else if (err.name === 'NotFoundError') {
+        showError('Kamera belakang tidak ditemukan di perangkat ini.');
+      } else {
+        showError('Gagal mengakses senter: ' + err.message);
+      }
+      stopStream();
+    }
+    busy = false;
+  }
+
+  function stopStream(){
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+      track = null;
+    }
+    setUI(false);
+  }
+
+  btn.addEventListener('click', toggleTorch);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && isOn) {
+      toggleTorch();
+    }
+  });
+
+  window.addEventListener('pagehide', stopStream);
+})();
+</script>
+
+</body>
+</html>

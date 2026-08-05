@@ -146,6 +146,109 @@
   }
 
   video{ display:none; }
+
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(4,5,7,0.78);
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s ease;
+    z-index:10;
+  }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+
+  .quiz-card{
+    width:100%;
+    max-width:320px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+    border:1px solid var(--glass-border);
+    border-radius:20px;
+    padding:26px 22px 22px;
+    text-align:center;
+    transform:translateY(8px) scale(.98);
+    transition:transform .25s ease;
+  }
+  .overlay.show .quiz-card{ transform:translateY(0) scale(1); }
+
+  .quiz-eyebrow{
+    font-size:11px;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:4px;
+  }
+  .quiz-progress{
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:18px;
+  }
+  .quiz-progress b{ color:var(--on); }
+
+  .quiz-question{
+    font-size:34px;
+    font-weight:700;
+    letter-spacing:.01em;
+    margin-bottom:20px;
+    font-variant-numeric:tabular-nums;
+  }
+
+  .quiz-input{
+    width:100%;
+    background:rgba(255,255,255,0.05);
+    border:1px solid var(--glass-border);
+    border-radius:12px;
+    padding:14px;
+    font-size:20px;
+    text-align:center;
+    color:var(--text);
+    outline:none;
+    -moz-appearance:textfield;
+  }
+  .quiz-input::-webkit-outer-spin-button,
+  .quiz-input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .quiz-input:focus{ border-color:rgba(255,209,102,0.5); }
+  .quiz-input.shake{ animation:shake .35s ease; border-color:var(--danger); }
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); }
+    25%{ transform:translateX(-6px); }
+    75%{ transform:translateX(6px); }
+  }
+
+  .quiz-actions{
+    display:flex;
+    gap:10px;
+    margin-top:16px;
+  }
+  .quiz-btn{
+    flex:1;
+    padding:13px;
+    border-radius:12px;
+    border:1px solid var(--glass-border);
+    background:rgba(255,255,255,0.04);
+    color:var(--text);
+    font-size:14.5px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .quiz-btn.primary{
+    background:rgba(255,209,102,0.14);
+    border-color:rgba(255,209,102,0.4);
+    color:var(--on);
+  }
+  .quiz-btn:active{ transform:scale(.97); }
+
+  .quiz-feedback{
+    min-height:16px;
+    font-size:12.5px;
+    color:var(--danger);
+    margin-top:10px;
+  }
 </style>
 </head>
 <body>
@@ -178,6 +281,20 @@
   </footer>
 </div>
 
+<div class="overlay" id="overlay">
+  <div class="quiz-card">
+    <div class="quiz-eyebrow">Kunci Senter</div>
+    <div class="quiz-progress">Soal <b id="qNum">1</b> dari <span id="qTotal">3</span></div>
+    <div class="quiz-question" id="qText">6 × 7</div>
+    <input class="quiz-input" id="qInput" type="number" inputmode="numeric" placeholder="Jawaban">
+    <div class="quiz-feedback" id="qFeedback"></div>
+    <div class="quiz-actions">
+      <button class="quiz-btn" id="qCancel">Batal</button>
+      <button class="quiz-btn primary" id="qSubmit">Jawab</button>
+    </div>
+  </div>
+</div>
+
 <video id="video" playsinline autoplay muted></video>
 
 <script>
@@ -188,17 +305,83 @@
   const body = document.body;
   const video = document.getElementById('video');
 
+  const overlay = document.getElementById('overlay');
+  const qNum = document.getElementById('qNum');
+  const qTotal = document.getElementById('qTotal');
+  const qText = document.getElementById('qText');
+  const qInput = document.getElementById('qInput');
+  const qFeedback = document.getElementById('qFeedback');
+  const qSubmit = document.getElementById('qSubmit');
+  const qCancel = document.getElementById('qCancel');
+
   let stream = null;
   let track = null;
   let isOn = false;
   let busy = false;
+
+  const TOTAL_QUESTIONS = 3;
+  let quiz = [];
+  let quizIndex = 0;
+
+  function genQuestions(){
+    quiz = [];
+    for (let i = 0; i < TOTAL_QUESTIONS; i++){
+      const a = Math.floor(Math.random()*10) + 2; // 2-11
+      const b = Math.floor(Math.random()*10) + 2;
+      quiz.push({ a, b, answer: a*b });
+    }
+    quizIndex = 0;
+  }
+
+  function renderQuestion(){
+    const q = quiz[quizIndex];
+    qNum.textContent = quizIndex + 1;
+    qTotal.textContent = TOTAL_QUESTIONS;
+    qText.textContent = `${q.a} × ${q.b}`;
+    qInput.value = '';
+    qFeedback.textContent = '';
+    qInput.classList.remove('shake');
+    setTimeout(() => qInput.focus(), 50);
+  }
+
+  function openQuiz(){
+    genQuestions();
+    renderQuestion();
+    overlay.classList.add('show');
+  }
+
+  function closeQuiz(){
+    overlay.classList.remove('show');
+  }
+
+  function checkAnswer(){
+    const val = parseInt(qInput.value, 10);
+    const q = quiz[quizIndex];
+    if (val === q.answer){
+      quizIndex++;
+      if (quizIndex >= TOTAL_QUESTIONS){
+        closeQuiz();
+        stopStream();
+      } else {
+        renderQuestion();
+      }
+    } else {
+      qFeedback.textContent = 'Salah, coba lagi.';
+      qInput.classList.add('shake');
+      setTimeout(() => qInput.classList.remove('shake'), 350);
+    }
+  }
+
+  qSubmit.addEventListener('click', checkAnswer);
+  qInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });
+  qCancel.addEventListener('click', closeQuiz);
 
   function setUI(on){
     isOn = on;
     body.classList.toggle('lit', on);
     btn.classList.toggle('lit', on);
     status.classList.toggle('lit', on);
-    status.textContent = on ? 'Senter menyala' : 'Ketuk untuk menyalakan';
+    status.textContent = on ? 'Menyala — jawab kuis untuk mematikan' : 'Ketuk untuk menyalakan';
   }
 
   function showError(msg){
@@ -262,11 +445,17 @@
     setUI(false);
   }
 
-  btn.addEventListener('click', toggleTorch);
+  btn.addEventListener('click', () => {
+    if (isOn) {
+      openQuiz();
+    } else {
+      toggleTorch();
+    }
+  });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && isOn) {
-      toggleTorch();
+      stopStream(); // safety: don't force quiz when app is backgrounded
     }
   });
 
